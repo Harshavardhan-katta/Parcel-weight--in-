@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parcel Weigh-In</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#122033;
+  --paper:#f5f3ee;
+  --paper2:#ece6dd;
+  --steel:#5f6c7a;
+  --amber:#d88e2d;
+  --amber-strong:#bf6d18;
+  --rust:#c85f48;
+  --moss:#3f7d58;
+  --text:var(--ink);
+  --bg:linear-gradient(180deg, #f7f3ed 0%, #efe9e0 100%);
+  --panel:rgba(255,255,255,0.86);
+  --panel-strong:#fffdfb;
+  --line:#d7cebf;
+  --shadow:0 22px 45px rgba(18,32,51,0.09);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{ scroll-padding-top:env(safe-area-inset-top,0px); }
+*{ box-sizing:border-box; }
+body{
+  margin:0;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  padding:2.2rem 1rem 3rem;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+}
+.ticket{ width:100%; max-width:700px; }
+header{ margin-bottom:1.2rem; }
+.topbar{ display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
+.mark{ width:42px; height:42px; border:2.5px solid var(--ink); border-radius:12px; position:relative; margin-bottom:0; box-shadow:inset 0 0 0 5px rgba(18,32,51,0.03); }
+.mark::before{ content:""; position:absolute; inset:9px; border:2px solid currentColor; opacity:.7; border-radius:6px; }
+.meta-badge{ padding:.5rem .8rem; border:1px solid rgba(18,32,51,0.1); background:rgba(255,255,255,0.5); border-radius:999px; font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--steel); font-weight:700; }
+h1{ font-family:'Archivo',sans-serif; font-weight:800; font-size:clamp(2.1rem, 3vw, 2.8rem); margin:0 0 .4rem; letter-spacing:-.04em; }
+.sub{ color:var(--steel); font-size:1rem; max-width:50ch; line-height:1.6; margin:0; }
+
+.panel{ background:var(--panel); border:1px solid rgba(18,32,51,0.06); border-radius:22px; padding:1.6rem; position:relative; box-shadow:var(--shadow); backdrop-filter:blur(12px); }
+.step-label{ font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--steel); margin:0 0 .8rem; font-weight:700; }
+
+.cats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin-bottom:1.1rem; }
+.cat{ min-width:0; min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:.75rem; border:1.5px solid var(--line); background:rgba(255,255,255,0.68); color:var(--text); padding:.8rem .9rem; border-radius:12px; font-family:'Inter',sans-serif; cursor:pointer; transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease; text-align:left; width:100%; }
+.cat:hover{ transform:translateY(-1px); border-color:rgba(18,32,51,0.35); background:#fff; }
+.cat:focus-visible{ outline:3px solid rgba(216,142,45,.48); outline-offset:2px; }
+.cat.sel{ border-color:var(--moss); background:rgba(63,125,88,.09); box-shadow:inset 0 0 0 1px var(--moss); }
+.cat-copy{ min-width:0; display:flex; flex-direction:column; gap:.24rem; }
+.cat-name{ font-size:.91rem; font-weight:700; line-height:1.25; }
+.cat-detail{ color:var(--steel); font-size:.72rem; font-weight:500; line-height:1.3; }
+.cat.sel .cat-detail{ color:#45644f; }
+.cat-check{ width:20px; height:20px; border:1.5px solid #b7b1a7; border-radius:50%; flex:0 0 20px; display:grid; place-items:center; color:transparent; font-size:.72rem; font-weight:800; }
+.cat.sel .cat-check{ color:#fff; background:var(--moss); border-color:var(--moss); }
+.cat-fallback{ grid-column:1/-1; border-style:dashed; background:rgba(216,142,45,.07); }
+.cat-fallback .cat-detail{ color:var(--amber-strong); }
+.cat-fallback .cat-check{ color:var(--amber-strong); border-color:transparent; border-radius:0; background:transparent; font-size:1.15rem; }
+.cat-fallback.sel{ border-color:var(--amber-strong); box-shadow:inset 0 0 0 1px var(--amber-strong); background:rgba(216,142,45,.12); }
+.cat-fallback.sel .cat-detail{ color:var(--amber-strong); }
+.cat-fallback.sel .cat-check{ color:var(--amber-strong); background:transparent; border-color:transparent; }
+.material-group{ display:flex; flex-direction:column; gap:.7rem; }
+.fallback-wrap{ display:none; margin-top:.1rem; }
+.fallback-wrap.show{ display:block; }
+.substep{ margin-top:.2rem; margin-bottom:.6rem; font-size:.72rem; }
+.fallback-wrap .cats{ margin-bottom:1.1rem; }
+
+.net{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:.8rem; margin-bottom:1.2rem; }
+.slot{ grid-column:2; aspect-ratio:4/3; border:2px dashed rgba(95,108,122,0.45); border-radius:18px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:.75rem; position:relative; overflow:hidden; background:linear-gradient(180deg, rgba(255,255,255,0.35), rgba(236,230,221,0.40)); transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.slot:hover{ transform:translateY(-1px); border-color:rgba(18,32,51,0.4); box-shadow:0 8px 18px rgba(18,32,51,0.06); }
+.slot input{ display:none; }
+.slot .lbl{ font-size:.82rem; color:var(--steel); font-weight:700; }
+.slot .hint{ font-size:1.8rem; line-height:1; color:rgba(95,108,122,0.5); }
+.slot img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#e7e2d9; }
+.slot .tag{ position:absolute; top:10px; left:10px; font-size:.68rem; background:rgba(255,255,255,0.95); padding:4px 8px; border-radius:999px; z-index:2; color:var(--steel); font-weight:700; letter-spacing:.04em; }
+.slot.err{ border-color:var(--rust); border-style:solid; background:rgba(200,95,72,0.04); }
+#front{ grid-row:1; }
+#left{ grid-column:1; grid-row:2; }
+.center-glyph{ grid-column:2; grid-row:2; display:flex; align-items:center; justify-content:center; color:rgba(95,108,122,0.7); font-size:2.2rem; }
+#right{ grid-column:3; grid-row:2; }
+#back{ grid-row:3; }
+.err-msg{ grid-column:1/4; color:var(--rust); font-size:.82rem; margin:-.2rem 0 .4rem; min-height:1.2rem; line-height:1.4; }
+
+button.go{ width:100%; padding:1rem 1.2rem; border:none; border-radius:14px; background:linear-gradient(135deg, var(--amber) 0%, var(--amber-strong) 100%); color:#fff; font-family:'Archivo',sans-serif; font-weight:700; font-size:1rem; cursor:pointer; box-shadow:0 14px 24px rgba(184,118,39,0.28); transition:transform .18s ease, box-shadow .18s ease, opacity .18s ease; }
+button.go:hover:not(:disabled){ transform:translateY(-1px); box-shadow:0 16px 30px rgba(184,118,39,0.34); }
+button.go:disabled{ background:linear-gradient(135deg, #d0c8bd, #c7c0b4); color:#6f6a62; box-shadow:none; cursor:not-allowed; }
+button.reset{ width:100%; padding:.8rem 1rem; border:1.5px solid rgba(18,32,51,0.1); border-radius:12px; background:rgba(255,255,255,0.25); color:var(--text); font-family:'Inter',sans-serif; font-weight:600; font-size:.92rem; cursor:pointer; margin-top:.9rem; transition:all .18s ease; }
+button.reset:hover{ border-color:rgba(18,32,51,0.2); background:rgba(255,255,255,0.5); }
+
+.overlay{ position:absolute; inset:0; background:rgba(255,255,255,0.82); border-radius:22px; display:none; flex-direction:column; align-items:center; justify-content:center; padding:2.1rem; backdrop-filter:blur(6px); }
+.overlay.show{ display:flex; }
+.pct{ font-family:'Archivo',sans-serif; font-weight:800; font-size:3.4rem; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
+.phase{ color:var(--steel); font-size:.88rem; margin:.5rem 0 1.2rem; min-height:1.2em; text-align:center; }
+.tape{ width:100%; max-width:280px; height:8px; background:rgba(95,108,122,0.18); border-radius:999px; overflow:hidden; }
+.tape i{ display:block; height:100%; width:0%; background:linear-gradient(90deg, var(--amber) 0%, #e5a84a 100%); border-radius:999px; }
+
+.result{ display:none; }
+.result.show{ display:block; }
+.summary-card{ background:linear-gradient(180deg, rgba(255,255,255,0.45), rgba(236,230,221,0.28)); border:1px solid rgba(18,32,51,0.06); border-radius:18px; padding:0.1rem 0 0; }
+.row{ display:flex; justify-content:space-between; align-items:baseline; padding:.9rem 1rem; border-bottom:1px dashed rgba(95,108,122,0.35); }
+.row:last-of-type{ border-bottom:none; }
+.row .k{ color:var(--steel); font-size:.82rem; letter-spacing:.03em; text-transform:uppercase; }
+.row .v{ font-family:'Archivo',sans-serif; font-weight:700; font-size:1.08rem; text-align:right; }
+.note{ font-size:.86rem; color:var(--steel); line-height:1.6; margin:1rem 0 1.2rem; }
+.form-wrap.hide{ display:none; }
+footer{ text-align:center; color:var(--steel); font-size:.76rem; margin-top:1.2rem; line-height:1.5; }
+
+.start-cam{ margin-bottom:.9rem; }
+.cam{ position:fixed; inset:0; z-index:20; background:#0d1520; color:#fff; display:none; flex-direction:column; padding:calc(.8rem + env(safe-area-inset-top,0px)) 1rem calc(.8rem + env(safe-area-inset-bottom,0px)); gap:.6rem; overflow-y:auto; }
+.cam.show{ display:flex; }
+.cam-head{ display:flex; justify-content:space-between; align-items:center; }
+.cam h2{ font-family:'Archivo',sans-serif; margin:0; font-size:1.3rem; }
+.cam p{ margin:0; font-size:.88rem; line-height:1.45; color:#cfd6df; }
+.steps{ display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; }
+.steps span{ text-align:center; font-size:.75rem; font-weight:700; padding:.4rem 0; border-radius:8px; background:rgba(255,255,255,.1); color:#9aa6b5; }
+.steps span.done{ background:var(--moss); color:#fff; }
+.steps span.now{ background:var(--amber); color:#fff; }
+.stage{ flex:1; min-height:240px; position:relative; background:#000; border-radius:14px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+.stage video, .stage img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.stage [hidden], .cam button[hidden]{ display:none; }
+.stage .placeholder{ padding:1.5rem; text-align:center; }
+.side-badge{ position:absolute; top:10px; left:50%; transform:translateX(-50%); background:var(--amber-strong); padding:.3rem .9rem; border-radius:999px; font-weight:800; font-size:.85rem; white-space:nowrap; }
+.cam p.status{ min-height:2.6em; text-align:center; font-weight:600; }
+.cam p.status.bad{ color:#ffab98; }
+.cam p.status.good{ color:#9fe0b8; }
+.cam-actions{ display:flex; flex-direction:column; gap:.5rem; }
+.cam button.reset{ margin:0; color:#fff; border-color:rgba(255,255,255,.3); background:transparent; }
+.cam-head button.reset{ width:auto; padding:.45rem .8rem; }
+
+@media (max-width: 560px){
+  body{ padding:1.2rem .8rem 2rem; }
+  .panel{ padding:1.1rem; }
+  .cats{ gap:.5rem; }
+  .cat{ min-height:72px; padding:.7rem; gap:.45rem; }
+  .cat-name{ font-size:.84rem; }
+  .cat-detail{ font-size:.68rem; }
+  .topbar{ margin-bottom:.8rem; }
+  .meta-badge{ display:none; }
+  .net{ grid-template-columns:1fr 1fr; }
+  .slot{ grid-column:auto; }
+  #front{ grid-column:1; grid-row:1; }
+  #right{ grid-column:2; grid-row:1; }
+  #left{ grid-column:1; grid-row:2; }
+  #back{ grid-column:2; grid-row:2; }
+  .center-glyph{ display:none; }
+  .err-msg{ grid-column:1/3; grid-row:3; }
+}
+</style>
+</head>
+<body>
+<div class="ticket">
+  <header>
+    <div class="topbar">
+      <div class="mark"></div>
+      <div class="meta-badge">4-side scan</div>
+    </div>
+    <h1>Parcel Weigh-In</h1>
+    <p class="sub">Photograph all four sides with the complete parcel and a white A4 reference sheet visible on a darker, contrasting surface.</p>
+  </header>
+
+  <div class="panel">
+    <div class="form-wrap" id="formWrap">
+      <p class="step-label">Choose a material</p>
+      <div class="material-group">
+        <div class="cats" id="cats" aria-label="Material list"></div>
+        <div class="fallback-wrap" id="fallbackWrap">
+          <p class="step-label substep">Choose the closest weight group</p>
+          <div class="cats" id="fallbackCats" aria-label="Fallback material list"></div>
+        </div>
+      </div>
+
+      <p class="step-label">Four sides</p>
+      <button class="go start-cam" id="startBtn" type="button">Start guided capture</button>
+      <div class="net" id="net">
+        <div class="slot" id="front" data-key="front" role="button" tabindex="0"><span class="tag">1 · Front</span><span class="hint">+</span><span class="lbl"></span></div>
+        <div class="slot" id="right" data-key="right" role="button" tabindex="0"><span class="tag">2 · Right</span><span class="hint">+</span><span class="lbl"></span></div>
+        <div class="center-glyph">▢</div>
+        <div class="slot" id="left" data-key="left" role="button" tabindex="0"><span class="tag">3 · Left</span><span class="hint">+</span><span class="lbl"></span></div>
+        <div class="slot" id="back" data-key="back" role="button" tabindex="0"><span class="tag">4 · Back</span><span class="hint">+</span><span class="lbl"></span></div>
+        <p class="err-msg" id="errMsg"></p>
+      </div>
+
+      <button class="go" id="goBtn" disabled>Analyze parcel</button>
+    </div>
+
+    <div class="result" id="result">
+      <div class="summary-card">
+        <div class="row"><span class="k">Dimensions (L × W × H)</span><span class="v" id="rDim">—</span></div>
+        <div class="row"><span class="k">Material</span><span class="v" id="rMat">—</span></div>
+        <div class="row"><span class="k">Weight class</span><span class="v" id="rClass">—</span></div>
+        <div class="row"><span class="k">Estimated weight</span><span class="v" id="rW">—</span></div>
+      </div>
+      <p class="note" id="rNote"></p>
+      <button class="reset" id="resetBtn">Analyze another parcel</button>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="pct" id="pct">0%</div>
+      <div class="phase" id="phase">Detecting reference edges…</div>
+      <div class="tape"><i id="tapeFill"></i></div>
+    </div>
+  </div>
+
+  <footer>Prototype build — dimensions and weight come from a first-pass OpenCV pipeline; accuracy improves as detection is tuned on real sample photos.</footer>
+</div>
+
+<div class="cam" id="cam" role="dialog" aria-modal="true" aria-labelledby="camTitle">
+  <div class="cam-head"><h2 id="camTitle"></h2><button class="reset" id="camClose" type="button">Close</button></div>
+  <div class="steps" id="steps"></div>
+  <p id="camHelp"></p>
+  <div class="stage">
+    <video id="video" autoplay playsinline muted hidden></video>
+    <img id="preview" alt="Captured photo" hidden>
+    <p class="placeholder" id="placeholder"></p>
+    <div class="side-badge" id="badge"></div>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <div class="cam-actions">
+    <button class="go" id="shootBtn" type="button"></button>
+    <button class="go" id="useBtn" type="button" hidden></button>
+    <button class="reset" id="retakeBtn" type="button" hidden>Retake</button>
+    <button class="reset" id="uploadBtn" type="button">Choose an existing photo</button>
+  </div>
+  <input type="file" id="nativeInput" accept="image/*" capture="environment" hidden>
+  <input type="file" id="uploadInput" accept="image/*" hidden>
+</div>
+
+<script>
+const CATS = [
+  {id:'cardboard', label:'Cardboard', detail:'Paper-based packaging', density:220, wMin:0.3, wMax:25, dimMin:15, dimMax:70},
+  {id:'wood', label:'Wood', detail:'Solid or engineered wood', density:600, wMin:2, wMax:80, dimMin:20, dimMax:100},
+  {id:'plastic', label:'Plastic', detail:'Rigid or flexible plastic', density:950, wMin:0.3, wMax:40, dimMin:10, dimMax:80},
+  {id:'cotton', label:'Cotton', detail:'Fabric, fiber or padding', density:150, wMin:0.1, wMax:25, dimMin:5, dimMax:40},
+  {id:'iron', label:'Iron', detail:'Iron or cast iron', density:7870, wMin:1, wMax:60, dimMin:10, dimMax:60},
+  {id:'steel', label:'Steel', detail:'Steel or stainless steel', density:7850, wMin:1, wMax:150, dimMin:10, dimMax:60},
+  {id:'other', label:'Other material', detail:'Material not listed above', density:500, wMin:0.5, wMax:60, dimMin:15, dimMax:80},
+  {id:'could_not_classify', label:'Could not classify', detail:'Choose a weight group instead', density:500, wMin:0.1, wMax:60, dimMin:5, dimMax:80, fallback:true},
+];
+const FALLBACK_CATS = [
+  {id:'heavy_object', label:'Heavy object', density:7800, wMin:25, wMax:60, dimMin:15, dimMax:80},
+  {id:'light_object', label:'Light object', density:500, wMin:0.5, wMax:25, dimMin:10, dimMax:60},
+  {id:'empty_object', label:'Empty object', density:80, wMin:0.1, wMax:5, dimMin:5, dimMax:25},
+];
+let selectedCat = null;
+const slots = {front:null, left:null, right:null, back:null};
+const KEYS = ['front','left','right','back'];
+
+const catsEl = document.getElementById('cats');
+const fallbackCatsEl = document.getElementById('fallbackCats');
+const fallbackWrap = document.getElementById('fallbackWrap');
+
+function renderChoiceList(targetEl, items, onSelect){
+  targetEl.innerHTML = '';
+  items.forEach(item => {
+    const b = document.createElement('button');
+    b.className = `cat${item.fallback ? ' cat-fallback' : ''}`;
+    b.type = 'button';
+    b.setAttribute('aria-pressed', 'false');
+    const selectionMark = item.id === 'could_not_classify' ? '^' : '✓';
+    const detail = item.detail ? `<span class="cat-detail">${item.detail}</span>` : '';
+    b.innerHTML = `<span class="cat-copy"><span class="cat-name">${item.label}</span>${detail}</span><span class="cat-check" aria-hidden="true">${selectionMark}</span>`;
+    b.addEventListener('click', () => onSelect(item, b));
+    targetEl.appendChild(b);
+  });
+}
+
+function setSelectedMainChoice(item, button){
+  [...catsEl.children].forEach(x => {
+    x.classList.remove('sel');
+    x.setAttribute('aria-pressed', 'false');
+  });
+  button.classList.add('sel');
+  button.setAttribute('aria-pressed', 'true');
+
+  const shouldShowFallback = item.id === 'could_not_classify';
+  fallbackWrap.classList.toggle('show', shouldShowFallback);
+
+  if (shouldShowFallback) {
+    selectedCat = null;
+    [...fallbackCatsEl.children].forEach(x => {
+      x.classList.remove('sel');
+      x.setAttribute('aria-pressed', 'false');
+    });
+    updateGo();
+    return;
+  }
+
+  selectedCat = item;
+  [...fallbackCatsEl.children].forEach(x => {
+    x.classList.remove('sel');
+    x.setAttribute('aria-pressed', 'false');
+  });
+  updateGo();
+}
+
+function setSelectedFallbackChoice(item, button){
+  selectedCat = item;
+  [...fallbackCatsEl.children].forEach(x => {
+    x.classList.remove('sel');
+    x.setAttribute('aria-pressed', 'false');
+  });
+  button.classList.add('sel');
+  button.setAttribute('aria-pressed', 'true');
+  updateGo();
+}
+
+renderChoiceList(catsEl, CATS, setSelectedMainChoice);
+renderChoiceList(fallbackCatsEl, FALLBACK_CATS, setSelectedFallbackChoice);
+
+function toggleFallbackShow(show){
+  fallbackWrap.classList.toggle('show', show);
+}
+
+// ---------- guided capture ----------
+const STEPS = [
+  {key:'front', name:'Front', help:'Pick the face you will call the front and point it at the camera. A small sticker on it helps you keep track.'},
+  {key:'right', name:'Right', help:'Now show the face that was on your RIGHT while you were looking at the front.'},
+  {key:'left',  name:'Left',  help:'Now show the opposite face: the one that was on your LEFT while you were looking at the front.'},
+  {key:'back',  name:'Back',  help:'Last one: show the face directly opposite the front.'},
+];
+const $ = id => document.getElementById(id);
+let step = 0, stream = null, pending = null, token = 0;
+
+const firstMissing = () => STEPS.findIndex(s => !slots[s.key]);
+
+function updateSlotLabels(){
+  const next = firstMissing();
+  STEPS.forEach((s,i)=>{
+    $(s.key).querySelector('.lbl').textContent = slots[s.key] ? '' : (i === next ? 'Tap to capture' : 'Waiting');
+  });
+  $('startBtn').style.display = next === -1 ? 'none' : '';
+  $('startBtn').textContent = next > 0 ? `Continue: capture ${STEPS[next].name}` : 'Start guided capture';
+}
+
+function stopCamera(){
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  stream = null;
+  $('video').srcObject = null;
+}
+
+function closeCamera(){
+  token++;
+  stopCamera();
+  pending = null;
+  $('cam').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+async function openStep(index){
+  const mine = ++token;
+  step = index; pending = null;
+  stopCamera();
+  const s = STEPS[index];
+  $('cam').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  $('camTitle').textContent = `Step ${index+1} of 4: ${s.name}`;
+  $('camHelp').textContent = s.help;
+  $('badge').textContent = `${s.name.toUpperCase()} SIDE`;
+  $('steps').innerHTML = STEPS.map((x,i)=>`<span class="${i===index?'now':slots[x.key]?'done':''}">${x.name}</span>`).join('');
+  setStatus('Keep the whole parcel and the whole A4 sheet in the frame, on a darker surface.');
+  $('preview').hidden = true; $('video').hidden = true; $('useBtn').hidden = true; $('retakeBtn').hidden = true;
+  $('shootBtn').hidden = false; $('uploadBtn').hidden = false;
+  $('shootBtn').textContent = `Open camera for ${s.name}`;
+  $('placeholder').hidden = false;
+  $('placeholder').textContent = 'Tap the button below to open your camera.';
+
+  // Live preview needs HTTPS or localhost; otherwise the phone's own camera app is used.
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return;
+  try{
+    const media = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1440}}});
+    if(mine !== token){ media.getTracks().forEach(t=>t.stop()); return; }
+    stream = media;
+    $('video').srcObject = media;
+    $('video').hidden = false; $('placeholder').hidden = true;
+    $('shootBtn').textContent = `Capture ${s.name}`;
+  }catch(err){
+    // permission denied or no camera: keep the native camera button
+  }
+}
+
+function setStatus(text, kind=''){
+  $('status').textContent = text;
+  $('status').className = `status ${kind}`;
+}
+
+// Redraw at a manageable size (phone photos are very large).
+function toPhoto(source, w, h){
+  const scale = Math.min(1, 1600 / Math.max(w,h));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w*scale); c.height = Math.round(h*scale);
+  c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+  return new Promise(resolve => c.toBlob(blob => resolve({blob, canvas:c}), 'image/jpeg', 0.92));
+}
+
+async function reviewPhoto(source, w, h){
+  const mine = ++token;
+  const key = STEPS[step].key;
+  $('shootBtn').hidden = true; $('uploadBtn').hidden = true;
+  const {blob, canvas} = await toPhoto(source, w, h);
+  if(mine !== token) return;
+  stopCamera();
+  const dataURL = canvas.toDataURL('image/jpeg', 0.92);
+  const data = analyzeImage(canvas);
+  const file = new File([blob], `${key}.jpg`, {type:'image/jpeg'});
+
+  $('preview').src = dataURL; $('preview').hidden = false;
+  $('video').hidden = true; $('placeholder').hidden = true;
+  $('retakeBtn').hidden = false;
+  setStatus('Checking photo…');
+
+  const problem = await findProblem(key, file, {...data, dataURL});
+  if(mine !== token) return;
+  if(problem.blocking){ setStatus(problem.message, 'bad'); return; }
+
+  pending = {dataURL, file, ...data};
+  const next = STEPS.find(s => s.key !== key && !slots[s.key]);
+  $('useBtn').textContent = next ? `Use photo, next: ${next.name}` : 'Use photo and finish';
+  $('useBtn').hidden = false;
+  if(problem.message) setStatus(problem.message);
+  else setStatus(`Photo passed the checks. Make sure this really is the ${STEPS[step].name} side.`, 'good');
+}
+
+async function findProblem(key, file, data){
+  if(data.variance < 12) return {blocking:true, message:'This photo looks blank or out of focus. Please retake it.'};
+  const same = STEPS.find(s => s.key !== key && slots[s.key] && slots[s.key].dataURL === data.dataURL);
+  if(same) return {blocking:true, message:`This is the same picture as your ${same.name} photo. Turn the parcel and retake.`};
+  const form = new FormData();
+  form.append('photo', file);
+  try{
+    const res = await fetch(`${API_BASE}/check-photo`, {method:'POST', body:form});
+    if(!res.ok) throw new Error();
+    const result = await res.json();
+    return result.ok ? {} : {blocking:true, message:result.message};
+  }catch(err){
+    return {message:'Could not reach the server to check this photo. It will be checked when you analyze.'};
+  }
+}
+
+$('shootBtn').addEventListener('click', ()=>{
+  const video = $('video');
+  if(stream){
+    if(video.videoWidth) reviewPhoto(video, video.videoWidth, video.videoHeight);
+  } else {
+    $('nativeInput').click();
+  }
+});
+$('uploadBtn').addEventListener('click', ()=>$('uploadInput').click());
+
+['nativeInput','uploadInput'].forEach(id=>{
+  $(id).addEventListener('change', e=>{
+    const file = e.target.files[0];
+    e.target.value = '';
+    if(!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{ reviewPhoto(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); };
+    img.onerror = ()=>{ setStatus('That file could not be read as an image.', 'bad'); URL.revokeObjectURL(url); };
+    img.src = url;
+  });
+});
+
+$('useBtn').addEventListener('click', ()=>{
+  if(!pending) return;
+  const key = STEPS[step].key;
+  slots[key] = pending;
+  pending = null;
+  renderThumb(key, slots[key].dataURL);
+  clearSlotError(key);
+  $('errMsg').textContent = '';
+  updateSlotLabels();
+  updateGo();
+  const next = firstMissing();
+  if(next === -1) closeCamera(); else openStep(next);
+});
+$('retakeBtn').addEventListener('click', ()=>openStep(step));
+$('camClose').addEventListener('click', closeCamera);
+$('startBtn').addEventListener('click', ()=>openStep(firstMissing()));
+
+// Tapping a filled slot retakes it; tapping an empty one goes to the next side in order.
+STEPS.forEach((s,i)=>{
+  const open = ()=>openStep(slots[s.key] ? i : firstMissing());
+  $(s.key).addEventListener('click', open);
+  $(s.key).addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); open(); } });
+});
+
+function renderThumb(key, src){
+  const slot = document.getElementById(key);
+  let img = slot.querySelector('img');
+  if(!img){ img = document.createElement('img'); slot.appendChild(img); }
+  img.src = src;
+  const hint = slot.querySelector('.hint'); if(hint) hint.style.display='none';
+}
+
+function analyzeImage(img){
+  const c = document.createElement('canvas'); c.width=32; c.height=32;
+  const ctx = c.getContext('2d'); ctx.drawImage(img,0,0,32,32);
+  const data = ctx.getImageData(0,0,32,32).data;
+  let sum=0, r=0,g=0,b=0, gray=[];
+  for(let i=0;i<data.length;i+=4){
+    const gy = (data[i]*0.299 + data[i+1]*0.587 + data[i+2]*0.114);
+    gray.push(gy); sum+=gy; r+=data[i]; g+=data[i+1]; b+=data[i+2];
+  }
+  const n = gray.length;
+  const mean = sum/n;
+  const variance = Math.sqrt(gray.reduce((a,v)=>a+(v-mean)*(v-mean),0)/n);
+  const avgColor = [r/n, g/n, b/n];
+
+  const hc = document.createElement('canvas'); hc.width=8; hc.height=8;
+  const hctx = hc.getContext('2d'); hctx.drawImage(img,0,0,8,8);
+  const hd = hctx.getImageData(0,0,8,8).data;
+  let hgray=[], hsum=0;
+  for(let i=0;i<hd.length;i+=4){ const gy=(hd[i]+hd[i+1]+hd[i+2])/3; hgray.push(gy); hsum+=gy; }
+  const hmean = hsum/hgray.length;
+  const hash = hgray.map(v=> v>hmean?1:0);
+
+  return {variance, avgColor, hash, aspect: img.width/img.height};
+}
+
+function hamming(a,b){ let d=0; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) d++; return d; }
+function colorDist(a,b){ return Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2); }
+
+function clearSlotError(key){
+  document.getElementById(key).classList.remove('err');
+}
+function setSlotError(key, msg){
+  document.getElementById(key).classList.add('err');
+  document.getElementById('errMsg').textContent = msg;
+}
+
+function updateGo(){
+  const allFilled = KEYS.every(k=>slots[k]);
+  document.getElementById('goBtn').disabled = !(allFilled && selectedCat);
+}
+
+function runValidation(){
+  document.getElementById('errMsg').textContent='';
+  KEYS.forEach(clearSlotError);
+
+  for(const k of KEYS){
+    if(slots[k].variance < 12){
+      setSlotError(k, `The ${k} photo looks blank or out of focus — retake it with the parcel clearly visible.`);
+      return false;
+    }
+  }
+  const centroid = [0,1,2].map(ch=> KEYS.reduce((s,k)=>s+slots[k].avgColor[ch],0)/4 );
+  const dists = KEYS.map(k=> colorDist(slots[k].avgColor, centroid));
+  const avgDist = dists.reduce((a,b)=>a+b,0)/4;
+  dists.forEach((d,idx)=>{
+    if(d > avgDist*2.2 && d > 45){
+      setSlotError(KEYS[idx], `The ${KEYS[idx]} photo looks like a different object — confirm it's the same parcel.`);
+    }
+  });
+  if(document.getElementById('errMsg').textContent) return false;
+  return true;
+}
+
+document.getElementById('goBtn').addEventListener('click', ()=>{
+  if(!runValidation()) return;
+  startAnalysis();
+});
+
+// Same server when opened through the backend (port 8000) or over HTTPS; otherwise port 8000 on this host.
+const API_BASE = (location.port === '8000' || location.protocol === 'https:') ? '' : `http://${location.hostname || 'localhost'}:8000`;
+const API_URL = `${API_BASE}/analyze`;
+
+async function startAnalysis(){
+  const overlay = document.getElementById('overlay');
+  overlay.classList.add('show');
+  const phases = ['Detecting reference edges…','Measuring sides…','Classifying material…','Calculating weight…'];
+  const pctEl = document.getElementById('pct'), phaseEl = document.getElementById('phase'), fill = document.getElementById('tapeFill');
+  let p = 0;
+  const timer = setInterval(()=>{
+    p = Math.min(92, p + 2 + Math.random()*3);
+    pctEl.textContent = Math.floor(p)+'%';
+    fill.style.width = p+'%';
+    phaseEl.textContent = phases[Math.min(phases.length-1, Math.floor(p/25))];
+  }, 120);
+
+  const form = new FormData();
+  KEYS.forEach(k=> form.append(k, slots[k].file));
+  form.append('category', selectedCat.id);
+
+  try{
+    const res = await fetch(API_URL, { method:'POST', body: form });
+    const data = await res.json();
+    clearInterval(timer);
+    pctEl.textContent = '100%'; fill.style.width = '100%'; phaseEl.textContent = 'Done';
+
+    if(!res.ok || !data.ok){
+      overlay.classList.remove('show');
+      KEYS.forEach(clearSlotError);
+      (data.errors || [{side:'all', message:'Something went wrong on the server.'}]).forEach(e=>{
+        if(KEYS.includes(e.side)) setSlotError(e.side, e.message);
+        else document.getElementById('errMsg').textContent = e.message;
+      });
+      return;
+    }
+    setTimeout(()=> showResult(data), 200);
+  }catch(err){
+    clearInterval(timer);
+    overlay.classList.remove('show');
+    document.getElementById('errMsg').textContent =
+      `Could not reach the analysis server at ${API_URL} — make sure the backend is running.`;
+  }
+}
+
+function showResult(data){
+  document.getElementById('rDim').textContent = `${data.length_cm} × ${data.width_cm} × ${data.height_cm} cm`;
+  document.getElementById('rMat').textContent = data.material;
+  document.getElementById('rClass').textContent = data.weight_class || '—';
+  document.getElementById('rW').textContent = `${data.weight_kg} kg`;
+  let note = `Likely range ${data.weight_low_kg}–${data.weight_high_kg} kg, based on typical ${data.material.toLowerCase()} density. Capped to realistic bounds for this category.`;
+  if (data.weight_class) {
+    note += ` Weight class: ${data.weight_class} (up to ${data.weight_range_kg.max} kg).`;
+  }
+  if(data.warnings && data.warnings.length) note += ` (${data.warnings.join('; ')})`;
+  document.getElementById('rNote').textContent = note;
+
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('formWrap').classList.add('hide');
+  document.getElementById('result').classList.add('show');
+}
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  KEYS.forEach(k=>{ slots[k]=null; const slot=document.getElementById(k); const img=slot.querySelector('img'); if(img) img.remove();
+    const hint=slot.querySelector('.hint'); if(hint) hint.style.display=''; clearSlotError(k); });
+  updateSlotLabels();
+  selectedCat = null;
+  [...catsEl.children, ...fallbackCatsEl.children].forEach(x => {
+    x.classList.remove('sel');
+    x.setAttribute('aria-pressed', 'false');
+  });
+  fallbackWrap.classList.remove('show');
+  document.getElementById('errMsg').textContent='';
+  updateGo();
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('formWrap').classList.remove('hide');
+});
+updateSlotLabels();
+</script>
+</body>
+</html>
