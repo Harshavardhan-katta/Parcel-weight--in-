@@ -1,6 +1,6 @@
 # Parcel Weigh-In — local dev setup
 
-Two parts: a FastAPI + OpenCV backend, and a static HTML/CSS/JS frontend.
+Two parts: a FastAPI + OpenCV backend 
 
 ## 1. Backend
 
