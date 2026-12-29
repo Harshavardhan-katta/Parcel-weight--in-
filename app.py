@@ -49,18 +49,19 @@ def serve_frontend_html():
 
 SIDES = ["front", "left", "right", "back"]
 
-CATEGORIES = {
-    "cardboard":    {"density": 220,  "w_min": 0.3, "w_max": 25, "label": "Cardboard"},
+CATEGORIES = CATEGORIES = {
+    "cardboard":    {"density": 220,  "w_min": 0.3, "w_max": 5, "label": "Cardboard"},
     "wood":         {"density": 600,  "w_min": 2,   "w_max": 80, "label": "Wood"},
     "plastic":      {"density": 950,  "w_min": 0.3, "w_max": 40, "label": "Plastic"},
     "cotton":       {"density": 150,  "w_min": 0.1, "w_max": 25, "label": "Cotton"},
     "iron":         {"density": 7870, "w_min": 1,   "w_max": 60, "label": "Iron"},
     "steel":        {"density": 7850, "w_min": 1,   "w_max": 150,"label": "Steel"},
     "heavy_object": {"density": 7800, "w_min": 25,  "w_max": 60, "label": "Heavy object"},
-    "light_object": {"density": 500,  "w_min": 0.5, "w_max": 25, "label": "Light object"},
-    "empty_object": {"density": 80,   "w_min": 0.1, "w_max": 5,  "label": "Empty object"},
-    "other":        {"density": 500,  "w_min": 0.5, "w_max": 60, "label": "Other"},
+    "light_object": {"density": 500,  "w_min": 0.5, "w_max": 15, "label": "Light object"},
+    "empty_object": {"density": 80,   "w_min": 0.1, "w_max": 1.5,  "label": "Empty object"},
+    "other":        {"density": 500,  "w_min": 0.5, "w_max": 20, "label": "Other"},
 }
+
 
 
 def resolve_material_category(category: str | None):
